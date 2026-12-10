@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sinhala Live" />
+  <meta name="description" content="Real-time YouTube to Sinhala live voice translation powered by Gemini Live." />
+
+  <title>YT Sinhala Live Translate</title>
+
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="5" width="28" height="19" rx="6" fill="url(#g1)" />
+            <polygon points="13,10.5 13,18.5 20.5,14.5" fill="#fff" />
+            <path d="M7 27.5c3-2.2 6 2.2 9 0s6 2.2 9 0" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="g1" x1="2" y1="5" x2="30" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ff3b5c" />
+                <stop offset="1" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>YT Sinhala Live</h1>
+          <p class="brand-sub">සජීවී සිංහල හඬ පරිවර්තනය</p>
+        </div>
+      </div>
+
+      <button id="installBtn" class="install-chip hidden" type="button" aria-label="Install App">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true">
+          <path d="M10 2a1 1 0 011 1v7.586l2.293-2.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 10.586V3a1 1 0 011-1z" />
+          <path d="M4 14a1 1 0 011 1v1h10v-1a1 1 0 112 0v1a2 2 0 01-2 2H5a2 2 0 01-2-2v-1a1 1 0 011-1z" />
+        </svg>
+        <span>Install</span>
+      </button>
+    </header>
+
+    <main class="main-content">
+      <!-- Live Status Banner -->
+      <section class="status-card" aria-live="polite">
+        <div class="status-header">
+          <div class="status-pill" id="statusPill" data-state="connecting-ws">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusBadgeText">Connecting</span>
+          </div>
+
+          <div class="audio-meter" id="audioMeter" aria-hidden="true" title="Sinhala Audio Output">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <p class="status-message" id="statusMessage">Connecting to live translation server...</p>
+        <p class="video-title hidden" id="videoTitle"></p>
+      </section>
+
+      <!-- Embedded Muted YouTube Player -->
+      <section class="player-card" aria-label="Muted YouTube Video Player">
+        <div class="video-frame" id="videoFrameContainer">
+          <div class="video-placeholder" id="videoPlaceholder">
+            <div class="placeholder-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28">
+                <rect x="2.5" y="5" width="19" height="14" rx="3.5" />
+                <polygon points="10,9 10,15 15.5,12" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <p class="placeholder-title">Muted Video Preview</p>
+            <p class="placeholder-hint">Original YouTube audio stays muted automatically while Sinhala voice plays live.</p>
+          </div>
+          <iframe
+            id="ytPlayer"
+            class="yt-iframe hidden"
+            title="YouTube video player (muted)"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div class="player-footer">
+          <span class="mute-tag">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14" aria-hidden="true">
+              <path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" />
+            </svg>
+            Original YT Muted (<code>mute=1</code>)
+          </span>
+          <span class="pcm-tag" id="modelTag">24 kHz Sinhala PCM</span>
+        </div>
+      </section>
+
+      <!-- URL Input & Primary Controls -->
+      <section class="controls-card">
+        <label class="input-label" for="youtubeUrl">YouTube Video or Live URL</label>
+        <div class="url-input-group">
+          <input
+            id="youtubeUrl"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="https://youtu.be/... or youtube.com/watch?v=..."
+          />
+          <button id="clearUrlBtn" class="icon-btn hidden" type="button" aria-label="Clear URL" title="Clear">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="action-buttons">
+          <button id="startBtn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
+              <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+            </svg>
+            <span>Start Translation</span>
+          </button>
+
+          <button id="stopBtn" class="btn btn-stop" type="button" disabled>
+            <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
+              <rect x="4" y="4" width="12" height="12" rx="2.2" />
+            </svg>
+            <span>Stop</span>
+          </button>
+        </div>
+
+        <div class="volume-row">
+          <label for="volumeSlider" class="volume-label">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" aria-hidden="true">
+              <path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" />
+            </svg>
+            <span>Sinhala Voice</span>
+          </label>
+          <input id="volumeSlider" type="range" min="0" max="150" value="100" />
+          <span id="volumeValue" class="volume-value">100%</span>
+        </div>
+      </section>
+
+      <!-- Live Sinhala Transcript (shown automatically when model streams transcription) -->
+      <section id="transcriptCard" class="transcript-card hidden" aria-live="polite">
+        <div class="transcript-header">
+          <span>සිංහල සජීවී පෙළ • Live Caption</span>
+        </div>
+        <p id="transcriptText" class="transcript-text"></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

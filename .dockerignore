@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.*
+*cookies*.txt
+__pycache__
+*.pyc
+*.pyo
+venv
+.venv
+env
+ENV
+.pytest_cache
+tests
+README.md

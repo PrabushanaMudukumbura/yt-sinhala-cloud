@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: yt-sinhala-live-translate
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
